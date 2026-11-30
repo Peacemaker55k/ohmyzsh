@@ -10,17 +10,20 @@ From the repository root, run:
 bash work/R14-T034/run.sh
 ```
 
-The script records the Zsh and Python versions, performs the required native syntax check,
-runs the isolated contract assertions, and saves combined expected/actual output to
-`work/R14-T034/evidence.txt`. All test files, working directories, PATH entries, and stub
-commands are created in temporary directories and removed automatically.
+The runner records the Zsh and Python versions, performs the native syntax check, executes
+the isolated success and failure assertions, and writes the actual output to
+`work/R14-T034/evidence.txt`. Fixtures are created in a temporary directory and removed
+automatically.
 
 ## Inputs and expected results
 
-Node docs section: `guides/my api *`; expected one URL argument with literal spaces and `*`, followed by the default `all` URL.
+The success case calls `node-docs 'guides/my api *'` with a matching file present. The
+expected browser-helper input is exactly one URL argument containing the literal space and
+wildcard, followed by the default `all` URL. The fixture file must remain unchanged.
 
-The Python check prints actual arguments, exit statuses, stdout/stderr, and before/after fixture state. It covers quoted spaces and wildcard characters, the default section, and propagation of a failing `node --version`; a mismatch exits non-zero.
+The edge case makes `node --version` return status 37. `node-docs` must propagate status
+37 and must not invoke `open_command`. The checker reports actual arguments, exit statuses,
+stdout/stderr, and before/after fixture state; any mismatch exits non-zero.
 
-**Execution status:** The script is committed as the reproducible evidence generator.
-The execution log is intentionally not fabricated; generate `evidence.txt` by running
-the script in an environment with Zsh and Python 3 installed.
+Rerun `bash work/R14-T034/run.sh` after changing the plugin or checker to refresh the
+recorded evidence.
