@@ -19,8 +19,7 @@ commands are created in temporary directories and removed automatically.
 
 Node docs section: `guides/my api *`; expected one URL argument with literal spaces and `*`, followed by the default `all` URL.
 
-The Python check prints actual arguments, exit statuses, stdout/stderr, and assertion
-results. The assertions encode the expected values above; a mismatch exits non-zero.
+The Python check prints actual arguments, exit statuses, stdout/stderr, and before/after fixture state. It covers quoted spaces and wildcard characters, the default section, and propagation of a failing `node --version`; a mismatch exits non-zero.
 
 **Execution status:** The script is committed as the reproducible evidence generator.
 The execution log is intentionally not fabricated; generate `evidence.txt` by running
