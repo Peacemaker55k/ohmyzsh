@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Nmap aliases and the missing-executable edge case using temporary stubs."""
+"""Execute the documented Nmap example and verify aliases with temporary stubs."""
 import os
 import pathlib
 import shutil
@@ -8,62 +8,109 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins/nmap/nmap.plugin.zsh"
+README = ROOT / "plugins/nmap/README.md"
 ZSH = shutil.which("zsh")
 if not ZSH:
     raise SystemExit("FAIL: zsh is required")
 
+readme = README.read_text()
+for required in (
+    'eval "nmap_open_ports 192.0.2.10"',
+    "state: stub executable present",
+    "nmap argv: <--open> <192.0.2.10>",
+):
+    if required not in readme:
+        raise SystemExit(f"FAIL: documented example is missing {required!r}")
+
 with tempfile.TemporaryDirectory(prefix="omz-nmap-") as td:
     base = pathlib.Path(td)
+    sentinel = base / "unrelated-state.txt"
+    sentinel.write_text("must remain unchanged\n")
+    state_before = sentinel.read_text()
+
     bindir = base / "bin"
     bindir.mkdir()
     nmap_log = base / "nmap.argv"
     sudo_log = base / "sudo.argv"
     nmap = bindir / "nmap"
-    nmap.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$NMAP_LOG\"\nprintf 'stub nmap complete\\n'\n")
+    nmap.write_text(
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$NMAP_LOG\"\n"
+        "printf 'nmap argv:'\nprintf ' <%s>' \"$@\"\nprintf '\\n'\n"
+    )
     nmap.chmod(0o755)
     sudo = bindir / "sudo"
     sudo.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$SUDO_LOG\"\n")
     sudo.chmod(0o755)
 
-    script = f"""
+    documented_script = f"""
 setopt aliases
 source "{PLUGIN}"
 eval 'nmap_open_ports 192.0.2.10'
+test -x "{nmap}" && print -r -- 'state: stub executable present'
+"""
+    env = os.environ.copy()
+    env.update({
+        "PATH": str(bindir),
+        "NMAP_LOG": str(nmap_log),
+        "SUDO_LOG": str(sudo_log),
+    })
+    documented = subprocess.run([ZSH, "-f", "-c", documented_script],
+                                 cwd=base, env=env, text=True, capture_output=True)
+    documented_args = nmap_log.read_text().splitlines() if nmap_log.exists() else []
+    print("case=documented-open-ports-example")
+    print(f"actual_exit_status={documented.returncode}")
+    print(f"actual_nmap_argv={documented_args!r}")
+    print(f"actual_stdout={documented.stdout!r}")
+    print(f"actual_stderr={documented.stderr!r}")
+    if documented.returncode != 0 or documented_args != ["--open", "192.0.2.10"]:
+        raise SystemExit("FAIL: documented nmap_open_ports example")
+    if "nmap argv: <--open> <192.0.2.10>" not in documented.stdout:
+        raise SystemExit("FAIL: documented example output differs")
+    if "state: stub executable present" not in documented.stdout:
+        raise SystemExit("FAIL: documented example state check failed")
+
+    nmap_log.unlink()
+    sudo_log.unlink(missing_ok=True)
+    alias_script = f"""
+setopt aliases
+source "{PLUGIN}"
 eval 'nmap_list_interfaces'
 eval 'nmap_slow 192.0.2.10'
 """
-    env = os.environ.copy()
-    env.update({"PATH": str(bindir) + os.pathsep + "/usr/bin:/bin",
-                "NMAP_LOG": str(nmap_log), "SUDO_LOG": str(sudo_log)})
-    result = subprocess.run([ZSH, "-f", "-c", script], cwd=ROOT, env=env,
-                            text=True, capture_output=True)
+    aliases = subprocess.run([ZSH, "-f", "-c", alias_script],
+                             cwd=base, env=env, text=True, capture_output=True)
     actual_nmap = nmap_log.read_text().splitlines() if nmap_log.exists() else []
     actual_sudo = sudo_log.read_text().splitlines() if sudo_log.exists() else []
-    print("case=three-plugin-entry-points")
-    print("actual_exit_status=", result.returncode)
-    print("nmap_argv_lines=", actual_nmap)
-    print("sudo_argv_lines=", actual_sudo)
-    print("stdout=", repr(result.stdout), "stderr=", repr(result.stderr))
-    expected_nmap = ["--open", "192.0.2.10", "--iflist"]
-    expected_sudo = ["nmap", "-sS", "-v", "-T1", "192.0.2.10"]
-    if result.returncode or actual_nmap != expected_nmap or actual_sudo != expected_sudo:
-        raise SystemExit("FAIL: alias command/argument contract mismatch")
-    if "stub nmap complete" not in result.stdout:
-        raise SystemExit("FAIL: documented fixture output missing")
+    print("case=interface-and-slow-scan-aliases")
+    print(f"actual_exit_status={aliases.returncode}")
+    print(f"actual_nmap_argv={actual_nmap!r}")
+    print(f"actual_sudo_argv={actual_sudo!r}")
+    print(f"actual_stderr={aliases.stderr!r}")
+    if aliases.returncode != 0 or actual_nmap != ["--iflist"]:
+        raise SystemExit("FAIL: nmap_list_interfaces arguments")
+    if actual_sudo != ["nmap", "-sS", "-v", "-T1", "192.0.2.10"]:
+        raise SystemExit("FAIL: nmap_slow arguments")
 
-    # Failure/edge assertion: nmap is deliberately absent from this PATH.
     empty_bin = base / "empty-bin"
     empty_bin.mkdir()
     missing_env = os.environ.copy()
     missing_env["PATH"] = str(empty_bin)
-    missing = subprocess.run(
-        [ZSH, "-f", "-c", f'setopt aliases\nsource "{PLUGIN}"\neval \'nmap_open_ports 192.0.2.10\''],
-        cwd=ROOT, env=missing_env, text=True, capture_output=True
-    )
+    missing_script = f"""
+setopt aliases
+source "{PLUGIN}"
+eval 'nmap_open_ports 192.0.2.10'
+"""
+    missing = subprocess.run([ZSH, "-f", "-c", missing_script],
+                             cwd=base, env=missing_env, text=True, capture_output=True)
     print("case=missing-nmap")
-    print("actual_exit_status=", missing.returncode)
-    print("stderr=", repr(missing.stderr))
+    print(f"actual_exit_status={missing.returncode}")
+    print(f"actual_stderr={missing.stderr!r}")
     if missing.returncode != 127 or "command not found" not in missing.stderr or "nmap" not in missing.stderr:
-        raise SystemExit("FAIL: missing-nmap status/diagnostic mismatch")
+        raise SystemExit("FAIL: missing-nmap failure status/diagnostic")
 
-    print("PASS: all three aliases and missing-Nmap failure diagnostic")
+    state_after = sentinel.read_text()
+    print(f"state_before={state_before!r}")
+    print(f"state_after={state_after!r}")
+    if state_after != state_before:
+        raise SystemExit("FAIL: unrelated state changed")
+    print("PASS: documented example, alias arguments, missing-Nmap failure and state isolation")
