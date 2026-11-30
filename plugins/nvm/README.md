@@ -22,6 +22,10 @@ directory; if it is missing, the plugin returns without loading nvm. It does not
 searching later locations. Set and export `NVM_DIR` before Oh My Zsh is sourced to select
 a non-default installation directory.
 
+For a custom Homebrew installation, set `NVM_HOMEBREW` before loading the plugin. Otherwise,
+the plugin derives the Homebrew prefix from `HOMEBREW_PREFIX` or `brew --prefix`. The
+resolved Homebrew directory remains available for locating its nvm completion script.
+
 ## Customization
 
 ### Lazy startup
