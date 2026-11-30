@@ -45,8 +45,18 @@ print -r -- "NVM_TEST_LOADED:${{NVM_TEST_LOADED:-<unset>}}"
         f"NVM_HOMEBREW:{expected_homebrew}",
         f"NVM_TEST_LOADED:{expected_loaded}",
     ]
+    state_before = {
+        "NVM_DIR": env.get("NVM_DIR", "<unset>"),
+        "NVM_HOMEBREW": env.get("NVM_HOMEBREW", "<unset>"),
+    }
+    state_after = {
+        "NVM_DIR": actual[0].partition(":")[2] if len(actual) > 0 else "<missing>",
+        "NVM_HOMEBREW": actual[1].partition(":")[2] if len(actual) > 1 else "<missing>",
+    }
     print(f"case={label}")
     print(f"actual_exit_status={result.returncode}")
+    print(f"state_before={state_before!r}")
+    print(f"state_after={state_after!r}")
     print(f"expected_stdout={expected!r}")
     print(f"actual_stdout={actual!r}")
     print(f"actual_stderr={result.stderr!r}")
