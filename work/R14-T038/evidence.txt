@@ -7,6 +7,7 @@ actual_stdout= 'source-status:1\n'
 actual_stderr= 'zsh eza plugin: eza not found in PATH. Install eza and ensure its executable directory is on PATH before loading this plugin.\n'
 case=corrected-PATH-and-alias
 actual_exit_status= 0
-actual_eza_argv= []
+actual_stdout= 'alias-value:eza -la\n'
+actual_eza_argv= ['-la']
 actual_stderr= ''
-FAIL: corrected invocation did not run eza -la
+PASS: missing dependency fails clearly; corrected PATH succeeds
