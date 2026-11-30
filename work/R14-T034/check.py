@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix="omz-node-") as td:
     work = pathlib.Path(td)
     # A matching file would be expanded if the function passed an unquoted glob.
     (work / "guides").mkdir()
-    (work / "guides" / "my-api").touch()
+    (work / "guides" / "my api matching").touch()
     script = r"""
 function node { print -r -- 'v22.1.0'; }
 function open_command { print -r -- "$#"; print -r -- "$1"; }
