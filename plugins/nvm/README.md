@@ -15,10 +15,12 @@ If `NVM_DIR` is already set, the plugin uses it. Otherwise it checks these locat
 
 1. `$HOME/.nvm`
 2. `$XDG_CONFIG_HOME/nvm` (or `$HOME/.config/nvm` when XDG_CONFIG_HOME is unset)
-3. `${NVM_HOMEBREW}`, or `${HOMEBREW_PREFIX}/opt/nvm` / `$(brew --prefix)/opt/nvm` when Homebrew is available
+3. Homebrew's `$NVM_HOMEBREW`, or `${HOMEBREW_PREFIX}/opt/nvm` / `$(brew --prefix)/opt/nvm`
 
-The first existing directory containing `nvm.sh` is loaded. Set and export `NVM_DIR`
-before Oh My Zsh is sourced to select a non-default installation directory.
+The first existing directory is selected. The plugin then checks for `nvm.sh` in that
+directory; if it is missing, the plugin returns without loading nvm. It does not continue
+searching later locations. Set and export `NVM_DIR` before Oh My Zsh is sourced to select
+a non-default installation directory.
 
 ## Customization
 
