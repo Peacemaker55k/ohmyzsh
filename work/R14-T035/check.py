@@ -32,28 +32,37 @@ def run_case(name, project, pathdirs, call):
 
 with tempfile.TemporaryDirectory(prefix="omz-bundler-") as td:
     base = pathlib.Path(td)
-    # Bundler exec path: no local binstub.
     project = base / "project"
     project.mkdir()
     (project / "Gemfile").touch()
     bindir = base / "bin"
     bindir.mkdir()
     stub(bindir / "bundle", base / "bundle.log")
+
     args = run_case("bundle-exec-preserves-argv", project, [bindir],
                     "bundled_rake 'argument with spaces' '*'")
     if args != ["exec", "rake", "argument with spaces", "*"]:
         raise SystemExit(f"FAIL: bundle argv mismatch: {args!r}")
 
-    # Local binstub path: exact argv must survive without uppercasing or globbing.
     (project / "argv.log").unlink(missing_ok=True)
     (project / "bin").mkdir()
-    stub(project / "bin" / "rake", project / "binstub.log")
+    stub(project / "bin" / "rake", base / "binstub.log")
     args = run_case("local-binstub-preserves-argv", project, [bindir],
                     "bundled_rake 'argument with spaces' '*'")
     if args != ["argument with spaces", "*"]:
         raise SystemExit(f"FAIL: binstub argv mismatch: {args!r}")
 
-    # Missing Bundler path: invoke the executable directly from the isolated PATH.
+    # Exercise the three task-specified aliases directly against a stub bundle.
+    for alias, invocation, expected in [
+        ("ba", "eval 'ba sample-gem'", ["add", "sample-gem"]),
+        ("bck", "eval 'bck'", ["check"]),
+        ("bcn", "eval 'bcn --force'", ["clean", "--force"]),
+    ]:
+        (project / "argv.log").unlink(missing_ok=True)
+        args = run_case(f"{alias}-alias", project, [bindir], invocation)
+        if args != expected:
+            raise SystemExit(f"FAIL: {alias} argv mismatch: {args!r}")
+
     fallback = base / "fallback"
     fallback.mkdir()
     fallback_bin = base / "fallback-bin"
@@ -63,4 +72,4 @@ with tempfile.TemporaryDirectory(prefix="omz-bundler-") as td:
                     "bundled_rake 'edge argument'")
     if args != ["edge argument"]:
         raise SystemExit(f"FAIL: fallback argv mismatch: {args!r}")
-    print("PASS: bundle exec, binstub and missing-dependency branches")
+    print("PASS: bundle exec, binstub, ba/bck/bcn aliases and missing-dependency branches")
