@@ -1,0 +1,8 @@
+task=R14-T034
+zsh 5.9 (arm64-apple-darwin26.0)
+Python 3.9.6
+case=quoted-space-and-glob
+actual_exit_status= 0
+actual_stdout= '1\nhttps://nodejs.org/docs/v22.1.0/api/guides/my api *.html\n1\nhttps://nodejs.org/docs/v22.1.0/api/all.html\n'
+actual_stderr= ''
+PASS: exact single-argument URL preserved; default section is all
