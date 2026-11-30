@@ -36,7 +36,7 @@ cat > "$tmp/nmap" <<'SH'
 #!/bin/sh
 printf 'nmap argv:'
 printf ' <%s>' "$@"
-printf '\\n'
+printf '\n'
 SH
 chmod +x "$tmp/nmap"
 PATH="$tmp:$PATH" zsh -f -c 'source ./plugins/nmap/nmap.plugin.zsh; eval "nmap_open_ports 192.0.2.10"'
