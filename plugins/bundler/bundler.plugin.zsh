@@ -15,49 +15,20 @@ alias bua="bundle update --all"
 ## Gem wrapper
 
 bundled_commands=(
-  annotate
-  cap
-  capify
-  cucumber
-  foodcritic
-  guard
-  hanami
-  irb
-  jekyll
-  kitchen
-  knife
-  middleman
-  nanoc
-  pry
-  puma
-  rackup
-  rainbows
-  rake
-  rspec
-  rubocop
-  shotgun
-  sidekiq
-  spec
-  spork
-  spring
-  strainer
-  tailor
-  taps
-  thin
-  thor
-  unicorn
-  unicorn_rails
+  annotate cap capify cucumber foodcritic guard hanami irb jekyll kitchen knife
+  middleman nanoc pry puma rackup rainbows rake rspec rubocop shotgun sidekiq
+  spec spork spring strainer tailor taps thin thor unicorn unicorn_rails
 )
 
-# Remove $UNBUNDLED_COMMANDS from the bundled_commands list
-bundled_commands=(${bundled_commands:|UNBUNDLED_COMMANDS})
+# Remove $UNBUNDLED_COMMANDS from the bundled_commands list.
+bundled_commands=("${(@)bundled_commands:|UNBUNDLED_COMMANDS}")
 unset UNBUNDLED_COMMANDS
 
-# Add $BUNDLED_COMMANDS to the bundled_commands list
-bundled_commands+=($BUNDLED_COMMANDS)
+# Add $BUNDLED_COMMANDS to the bundled_commands list.
+bundled_commands+=("${BUNDLED_COMMANDS[@]}")
 unset BUNDLED_COMMANDS
 
-# Check if in the root or a subdirectory of a bundled project
+# Check if in the root or a subdirectory of a bundled project.
 _within-bundled-project() {
   local check_dir="$PWD"
   while [[ "$check_dir" != "/" ]]; do
@@ -71,24 +42,24 @@ _within-bundled-project() {
 
 _run-with-bundler() {
   if (( ! $+commands[bundle] )) || ! _within-bundled-project; then
-    "$@"
+    command "$@"
     return $?
   fi
 
-  if [[ -f "./bin/${1}" ]]; then
-    ./bin/${^^@}
+  if [[ -f "./bin/$1" ]]; then
+    "./bin/$1" "${@:2}"
   else
-    bundle exec "$@"
+    command bundle exec "$@"
   fi
 }
 
 for cmd in $bundled_commands; do
-  # Create wrappers for bundled and unbundled execution
-  eval "function unbundled_$cmd () { \"$cmd\" \"\$@\"; }"
+  # Create wrappers for bundled and unbundled execution.
+  eval "function unbundled_$cmd () { command \"$cmd\" \"\$@\"; }"
   eval "function bundled_$cmd () { _run-with-bundler \"$cmd\" \"\$@\"; }"
   alias "$cmd"="bundled_$cmd"
 
-  # Bind completion function to wrapped gem if available
+  # Bind completion function to wrapped gem if available.
   if (( $+functions[_$cmd] )); then
     compdef "_$cmd" "bundled_$cmd"="$cmd"
   fi
