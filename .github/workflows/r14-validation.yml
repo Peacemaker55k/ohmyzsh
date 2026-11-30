@@ -1,4 +1,5 @@
 name: Temporary R14 task validation
+# Trigger a final pass after the README-driven Nmap checker update.
 
 on:
   push:
