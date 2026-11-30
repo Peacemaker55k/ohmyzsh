@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Nmap plugin aliases against temporary command stubs (no network access)."""
+"""Verify Nmap aliases and the missing-executable edge case using temporary stubs."""
 import os
 import pathlib
 import shutil
@@ -50,4 +50,20 @@ eval 'nmap_slow 192.0.2.10'
         raise SystemExit("FAIL: alias command/argument contract mismatch")
     if "stub nmap complete" not in result.stdout:
         raise SystemExit("FAIL: documented fixture output missing")
-    print("PASS: open-ports, interface-list and slow-scan aliases")
+
+    # Failure/edge assertion: nmap is deliberately absent from this PATH.
+    empty_bin = base / "empty-bin"
+    empty_bin.mkdir()
+    missing_env = os.environ.copy()
+    missing_env["PATH"] = str(empty_bin)
+    missing = subprocess.run(
+        [ZSH, "-f", "-c", f'setopt aliases\nsource "{PLUGIN}"\neval \'nmap_open_ports 192.0.2.10\''],
+        cwd=ROOT, env=missing_env, text=True, capture_output=True
+    )
+    print("case=missing-nmap")
+    print("actual_exit_status=", missing.returncode)
+    print("stderr=", repr(missing.stderr))
+    if missing.returncode != 127 or "command not found" not in missing.stderr or "nmap" not in missing.stderr:
+        raise SystemExit("FAIL: missing-nmap status/diagnostic mismatch")
+
+    print("PASS: all three aliases and missing-Nmap failure diagnostic")
