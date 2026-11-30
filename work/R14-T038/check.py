@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix="omz-eza-") as td:
     success_env = os.environ.copy()
     success_env.update({"PATH": str(bindir) + os.pathsep + "/usr/bin:/bin", "EZA_LOG": str(log)})
     success = subprocess.run(
-        [ZSH, "-f", "-c", f'zmodload zsh/zutil; source "{PLUGIN}"; eval "la"'],
+        [ZSH, "-f", "-c", f'zmodload zsh/zutil; setopt aliases; source "{PLUGIN}"; eval "la"'],
         env=success_env, text=True, capture_output=True
     )
     actual_args = log.read_text().splitlines() if log.exists() else []
