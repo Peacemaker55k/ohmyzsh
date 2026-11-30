@@ -1,0 +1,64 @@
+name: Temporary R14 task validation
+
+on:
+  push:
+    branches:
+      - student/2601010356/R14-T036
+    paths-ignore:
+      - "work/**/evidence.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: R14-T034
+            branch: student/2601010356/R14-T034
+            plugin: plugins/node/node.plugin.zsh
+          - task: R14-T035
+            branch: student/2601010356/R14-T035
+            plugin: plugins/bundler/bundler.plugin.zsh
+          - task: R14-T036
+            branch: student/2601010356/R14-T036
+            plugin: plugins/nvm/nvm.plugin.zsh
+          - task: R14-T037
+            branch: student/2601010356/R14-T037
+            plugin: plugins/nmap/nmap.plugin.zsh
+          - task: R14-T038
+            branch: student/2601010356/R14-T038
+            plugin: plugins/eza/eza.plugin.zsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+          fetch-depth: 0
+      - name: Install Zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+      - name: Run task verification and refresh evidence
+        run: bash work/${{ matrix.task }}/run.sh
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.task }}-evidence
+          path: work/${{ matrix.task }}/evidence.txt
+      - name: Commit refreshed evidence to task branch
+        if: success()
+        env:
+          TASK_BRANCH: ${{ matrix.branch }}
+          TASK_ID: ${{ matrix.task }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "work/${TASK_ID}/evidence.txt"
+          if ! git diff --cached --quiet; then
+            git commit -m "test(${TASK_ID}): refresh verified evidence"
+            git push origin "HEAD:${TASK_BRANCH}"
+          fi
