@@ -1,0 +1,7 @@
+task=R14-T035
+zsh 5.9 (arm64-apple-darwin26.0)
+Python 3.9.6
+case=bundle-exec-preserves-argv exit=0 argv=['exec', 'rake', 'argument with spaces', '*'] stderr=''
+case=local-binstub-preserves-argv exit=0 argv=['argument with spaces', '*'] stderr=''
+case=missing-bundler-fallback exit=0 argv=['edge argument'] stderr=''
+PASS: bundle exec, binstub and missing-dependency branches
