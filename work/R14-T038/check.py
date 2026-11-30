@@ -46,8 +46,9 @@ with tempfile.TemporaryDirectory(prefix="omz-eza-") as td:
     actual_args = log.read_text().splitlines() if log.exists() else []
     print("case=corrected-PATH-and-alias")
     print("actual_exit_status=", success.returncode)
+    print("actual_stdout=", repr(success.stdout))
     print("actual_eza_argv=", actual_args)
     print("actual_stderr=", repr(success.stderr))
-    if success.returncode or actual_args != ["-la"]:
+    if success.returncode or "alias-value:eza -la" not in success.stdout or actual_args != ["-la"]:
         raise SystemExit("FAIL: corrected invocation did not run eza -la")
     print("PASS: missing dependency fails clearly; corrected PATH succeeds")
