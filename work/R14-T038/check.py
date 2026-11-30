@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix="omz-eza-") as td:
     bindir.mkdir()
     log = base / "eza.argv"
     stub = bindir / "eza"
-    stub.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"EZA_LOG\"\n")
+    stub.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$EZA_LOG\"\n")
     stub.chmod(0o755)
     success_env = os.environ.copy()
     success_env.update({"PATH": str(bindir) + os.pathsep + "/usr/bin:/bin", "EZA_LOG": str(log)})
