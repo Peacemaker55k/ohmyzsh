@@ -1,0 +1,7 @@
+task=R14-T036
+zsh 5.9 (arm64-apple-darwin26.0)
+Python 3.9.6
+case=home-directory-precedes-xdg exit=0 expected='/var/folders/xr/_7j6yj1n7096bcc85hvrxzcm0000gn/T/omz-nvm-bmaeckrg/home/.nvm' actual='/var/folders/xr/_7j6yj1n7096bcc85hvrxzcm0000gn/T/omz-nvm-bmaeckrg/home/.nvm' stderr=''
+case=explicit-NVM_DIR-wins exit=0 expected='/var/folders/xr/_7j6yj1n7096bcc85hvrxzcm0000gn/T/omz-nvm-bmaeckrg/custom-nvm' actual='/var/folders/xr/_7j6yj1n7096bcc85hvrxzcm0000gn/T/omz-nvm-bmaeckrg/custom-nvm' stderr=''
+case=missing-installation-is-safe exit=0 expected='<unset>' actual='<unset>' stderr=''
+PASS: directory precedence and missing-installation edge case
