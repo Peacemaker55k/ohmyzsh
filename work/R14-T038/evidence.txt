@@ -1,0 +1,12 @@
+task=R14-T038
+zsh 5.9 (arm64-apple-darwin26.0)
+Python 3.9.6
+case=missing-eza
+actual_exit_status= 0
+actual_stdout= 'source-status:1\n'
+actual_stderr= 'zsh eza plugin: eza not found in PATH. Install eza and ensure its executable directory is on PATH before loading this plugin.\n'
+case=corrected-PATH-and-alias
+actual_exit_status= 0
+actual_eza_argv= []
+actual_stderr= ''
+FAIL: corrected invocation did not run eza -la
