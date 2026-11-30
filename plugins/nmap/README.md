@@ -32,6 +32,7 @@ contacting a host. It requires only Zsh and a temporary directory:
 
 ```zsh
 tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/nmap" <<'SH'
 #!/bin/sh
 printf 'nmap argv:'
@@ -40,8 +41,9 @@ printf '\n'
 SH
 chmod +x "$tmp/nmap"
 PATH="$tmp:$PATH" zsh -f -c 'source ./plugins/nmap/nmap.plugin.zsh; eval "nmap_open_ports 192.0.2.10"'
+test -x "$tmp/nmap" && printf 'state: stub executable present\n'
 # nmap argv: <--open> <192.0.2.10>
-rm -rf "$tmp"
+# state: stub executable present
 ```
 
 The test target `192.0.2.10` is a documentation-only address. The fixture's output
