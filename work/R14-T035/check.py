@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated Bundler wrapper checks; all executables and project state are temporary."""
+"""Isolated Bundler wrapper and alias contract checks."""
 import os
 import pathlib
 import shutil
@@ -12,64 +12,81 @@ ZSH = shutil.which("zsh")
 if not ZSH:
     raise SystemExit("FAIL: zsh is required")
 
-def stub(path, log):
+
+def write_stub(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$CALL_LOG\"\n")
     path.chmod(0o755)
 
-def run_case(name, project, pathdirs, call):
+
+def run_case(label, project, path_dirs, invocation, expected):
+    log = project / "argv.log"
+    if log.exists():
+        log.unlink()
+    sentinel = project / "unrelated-state.txt"
+    before = sentinel.read_text()
     env = os.environ.copy()
-    env["CALL_LOG"] = str(project / "argv.log")
-    env["PATH"] = os.pathsep.join(map(str, pathdirs)) + os.pathsep + "/usr/bin:/bin"
-    script = f'source "{PLUGIN}"\n{call}\n'
+    env["CALL_LOG"] = str(log)
+    env["PATH"] = os.pathsep.join(map(str, path_dirs))
+    script = f'setopt aliases\nsource "{PLUGIN}"\n{invocation}\n'
     result = subprocess.run([ZSH, "-f", "-c", script], cwd=project, env=env,
-                            text=True, capture_output=True)
-    actual = (project / "argv.log").read_text().splitlines() if (project / "argv.log").exists() else []
-    print(f"case={name} exit={result.returncode} argv={actual!r} stderr={result.stderr!r}")
-    if result.returncode:
-        raise SystemExit(f"FAIL: {name} returned non-zero")
+                             text=True, capture_output=True)
+    actual = log.read_text().splitlines() if log.exists() else []
+    after = sentinel.read_text()
+    print(f"case={label}")
+    print(f"actual_exit_status={result.returncode}")
+    print(f"expected_argv={expected!r}")
+    print(f"actual_argv={actual!r}")
+    print(f"state_before={before!r}")
+    print(f"state_after={after!r}")
+    print(f"actual_stdout={result.stdout!r}")
+    print(f"actual_stderr={result.stderr!r}")
+    if result.returncode != 0 or actual != expected or after != before:
+        raise SystemExit(f"FAIL: {label}")
     return actual
+
 
 with tempfile.TemporaryDirectory(prefix="omz-bundler-") as td:
     base = pathlib.Path(td)
     project = base / "project"
     project.mkdir()
-    (project / "Gemfile").touch()
-    bindir = base / "bin"
+    (project / "Gemfile").write_text("# isolated fixture\n")
+    sentinel = project / "unrelated-state.txt"
+    sentinel.write_text("must remain unchanged\n")
+    bindir = base / "bundle-bin"
     bindir.mkdir()
-    stub(bindir / "bundle", base / "bundle.log")
+    write_stub(bindir / "bundle")
 
-    args = run_case("bundle-exec-preserves-argv", project, [bindir],
-                    "bundled_rake 'argument with spaces' '*'")
-    if args != ["exec", "rake", "argument with spaces", "*"]:
-        raise SystemExit(f"FAIL: bundle argv mismatch: {args!r}")
+    run_case("bundle-exec-forwards-spaces-and-wildcards", project, [bindir],
+             "bundled_rake 'argument with spaces' '*'",
+             ["exec", "rake", "argument with spaces", "*"])
 
     (project / "argv.log").unlink(missing_ok=True)
     (project / "bin").mkdir()
-    stub(project / "bin" / "rake", base / "binstub.log")
-    args = run_case("local-binstub-preserves-argv", project, [bindir],
-                    "bundled_rake 'argument with spaces' '*'")
-    if args != ["argument with spaces", "*"]:
-        raise SystemExit(f"FAIL: binstub argv mismatch: {args!r}")
+    write_stub(project / "bin" / "rake")
+    run_case("local-binstub-forwards-spaces-and-wildcards", project, [bindir],
+             "bundled_rake 'argument with spaces' '*'",
+             ["argument with spaces", "*"])
 
-    # Exercise the three task-specified aliases directly against a stub bundle.
-    for alias, invocation, expected in [
+    for alias_name, invocation, expected in [
         ("ba", "eval 'ba sample-gem'", ["add", "sample-gem"]),
         ("bck", "eval 'bck'", ["check"]),
         ("bcn", "eval 'bcn --force'", ["clean", "--force"]),
     ]:
-        (project / "argv.log").unlink(missing_ok=True)
-        args = run_case(f"{alias}-alias", project, [bindir], invocation)
-        if args != expected:
-            raise SystemExit(f"FAIL: {alias} argv mismatch: {args!r}")
+        run_case(f"{alias_name}-alias", project, [bindir], invocation, expected)
 
-    fallback = base / "fallback"
-    fallback.mkdir()
+    # Keep a Gemfile present while deliberately omitting bundle from PATH.
+    fallback_project = base / "missing-bundler-project"
+    fallback_project.mkdir()
+    (fallback_project / "Gemfile").write_text("# missing-bundle fixture\n")
+    fallback_sentinel = fallback_project / "unrelated-state.txt"
+    fallback_sentinel.write_text("must remain unchanged\n")
     fallback_bin = base / "fallback-bin"
     fallback_bin.mkdir()
-    stub(fallback_bin / "rake", base / "fallback.log")
-    args = run_case("missing-bundler-fallback", fallback, [fallback_bin],
-                    "bundled_rake 'edge argument'")
-    if args != ["edge argument"]:
-        raise SystemExit(f"FAIL: fallback argv mismatch: {args!r}")
-    print("PASS: bundle exec, binstub, ba/bck/bcn aliases and missing-dependency branches")
+    write_stub(fallback_bin / "rake")
+    run_case("missing-bundler-inside-project-falls-back-to-command",
+             fallback_project, [fallback_bin],
+             "bundled_rake 'edge argument' '*'",
+             ["edge argument", "*"])
+
+    print("PASS: bundle exec, local binstub, ba/bck/bcn aliases, isolated missing-Bundler fallback")
