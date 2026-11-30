@@ -6,30 +6,24 @@ which nvm &>/dev/null && return
 # explicit NVM_DIR, ~/.nvm, XDG config, then Homebrew.
 function _omz_nvm_resolve_dir {
   if [[ -d "$HOME/.nvm" ]]; then
-    print -r -- "$HOME/.nvm"
-    return 0
-  fi
-
-  local xdg_nvm="${XDG_CONFIG_HOME:-$HOME/.config}/nvm"
-  if [[ -d "$xdg_nvm" ]]; then
-    print -r -- "$xdg_nvm"
-    return 0
-  fi
-
-  if (( $+commands[brew] )); then
-    NVM_HOMEBREW="${NVM_HOMEBREW:-${HOMEBREW_PREFIX:-$(brew --prefix)}/opt/nvm}"
-    if [[ -d "$NVM_HOMEBREW" ]]; then
-      print -r -- "$NVM_HOMEBREW"
-      return 0
+    NVM_DIR="$HOME/.nvm"
+  else
+    local xdg_nvm="${XDG_CONFIG_HOME:-$HOME/.config}/nvm"
+    if [[ -d "$xdg_nvm" ]]; then
+      NVM_DIR="$xdg_nvm"
+    elif (( $+commands[brew] )); then
+      NVM_HOMEBREW="${NVM_HOMEBREW:-${HOMEBREW_PREFIX:-$(brew --prefix)}/opt/nvm}"
+      if [[ -d "$NVM_HOMEBREW" ]]; then
+        NVM_DIR="$NVM_HOMEBREW"
+      fi
     fi
   fi
 
-  return 1
+  [[ -n "$NVM_DIR" ]] && export NVM_DIR
 }
 
 if [[ -z "$NVM_DIR" ]]; then
-  NVM_DIR="$(_omz_nvm_resolve_dir)"
-  [[ -n "$NVM_DIR" ]] && export NVM_DIR
+  _omz_nvm_resolve_dir
 fi
 unfunction _omz_nvm_resolve_dir
 
