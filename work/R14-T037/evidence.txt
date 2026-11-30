@@ -1,0 +1,9 @@
+task=R14-T037
+zsh 5.9 (arm64-apple-darwin26.0)
+Python 3.9.6
+case=three-plugin-entry-points
+actual_exit_status= 0
+nmap_argv_lines= ['--open', '192.0.2.10', '--iflist']
+sudo_argv_lines= ['nmap', '-sS', '-v', '-T1', '192.0.2.10']
+stdout= 'stub nmap complete\nstub nmap complete\n' stderr= ''
+PASS: open-ports, interface-list and slow-scan aliases
