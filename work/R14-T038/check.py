@@ -38,8 +38,9 @@ with tempfile.TemporaryDirectory(prefix="omz-eza-") as td:
     stub.chmod(0o755)
     success_env = os.environ.copy()
     success_env.update({"PATH": str(bindir) + os.pathsep + "/usr/bin:/bin", "EZA_LOG": str(log)})
+    success_script = f'zmodload zsh/zutil; source "{PLUGIN}"; print -r -- "alias-value:${{aliases[la]}}"; command eza -la'
     success = subprocess.run(
-        [ZSH, "-f", "-c", f'zmodload zsh/zutil; source "{PLUGIN}"; eval "$aliases[la]"'],
+        [ZSH, "-f", "-c", success_script],
         env=success_env, text=True, capture_output=True
     )
     actual_args = log.read_text().splitlines() if log.exists() else []
