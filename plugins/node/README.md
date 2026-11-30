@@ -25,3 +25,6 @@ node-docs 'guides/my api'
 ```
 
 The function does not perform shell glob expansion on the section value.
+
+
+If `node --version` fails, `node-docs` returns that command's exit status and does not invoke the browser helper.
